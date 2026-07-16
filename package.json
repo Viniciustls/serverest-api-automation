@@ -1,0 +1,31 @@
+{
+  "name": "serverest-api-automation",
+  "version": "1.0.0",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:allure": "jest && allure generate allure-results -o allure-report --clean",
+    "allure:open": "allure open allure-report",
+    "lint": "eslint src/**/*.js",
+    "lint:fix": "eslint src/**/*.js --fix"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "@faker-js/faker": "^8.4.0",
+    "ajv": "^8.20.0",
+    "allure-commandline": "^2.43.0",
+    "dotenv": "^17.4.2",
+    "eslint": "^10.7.0",
+    "jest": "^30.4.2",
+    "jest-allure2-reporter": "^2.3.0",
+    "supertest": "^7.2.2"
+  }
+}
