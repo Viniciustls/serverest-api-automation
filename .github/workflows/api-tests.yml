@@ -24,29 +24,62 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Create test user and setup environment
+      - name: Create test user
+        id: create-user
         run: |
           # Generate unique credentials for this CI run
           TEST_EMAIL="ci_test_${{ github.run_number }}_${GITHUB_RUN_ATTEMPT}@example.com"
           TEST_PASSWORD="Test123456!"
           BASE_URL="${{ secrets.BASE_URL || 'https://serverest.dev' }}"
-          REQUEST_TIMEOUT="${{ secrets.REQUEST_TIMEOUT || '30000' }}"
 
           echo "Creating test user with email: $TEST_EMAIL"
-          echo "BASE_URL=$BASE_URL" >> $GITHUB_ENV
-          echo "TEST_USER_EMAIL=$TEST_EMAIL" >> $GITHUB_ENV
-          echo "TEST_USER_PASSWORD=$TEST_PASSWORD" >> $GITHUB_ENV
-          echo "REQUEST_TIMEOUT=$REQUEST_TIMEOUT" >> $GITHUB_ENV
 
-          node scripts/setup-test-user.js
-        env:
-          BASE_URL: ${{ secrets.BASE_URL || 'https://serverest.dev' }}
-          TEST_USER_EMAIL: "ci_test_${{ github.run_number }}_${GITHUB_RUN_ATTEMPT}@example.com"
-          TEST_USER_PASSWORD: "Test123456!"
-          REQUEST_TIMEOUT: ${{ secrets.REQUEST_TIMEOUT || '30000' }}
+          # Create user using curl
+          RESPONSE=$(curl -s -X POST "$BASE_URL/usuarios" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "nome": "Test User CI",
+              "email": "'"$TEST_EMAIL"'",
+              "password": "'"$TEST_PASSWORD"'",
+              "administrador": "true"
+            }')
 
-      - name: Run tests
+          echo "API Response: $RESPONSE"
+
+          # Check if user was created successfully
+          if echo "$RESPONSE" | grep -q "_id"; then
+            echo "✅ User created successfully"
+
+            # Set environment variables for this and future steps
+            echo "BASE_URL=$BASE_URL" >> $GITHUB_ENV
+            echo "TEST_USER_EMAIL=$TEST_EMAIL" >> $GITHUB_ENV
+            echo "TEST_USER_PASSWORD=$TEST_PASSWORD" >> $GITHUB_ENV
+            echo "REQUEST_TIMEOUT=${{ secrets.REQUEST_TIMEOUT || '30000' }}" >> $GITHUB_ENV
+
+            # Also create .env.test file as backup
+            cat > .env.test << EOF
+          BASE_URL=$BASE_URL
+          TEST_USER_EMAIL=$TEST_EMAIL
+          TEST_USER_PASSWORD=$TEST_PASSWORD
+          REQUEST_TIMEOUT=${{ secrets.REQUEST_TIMEOUT || '30000' }}
+          EOF
+
+            echo "✅ Environment variables set"
+            echo "BASE_URL=$BASE_URL"
+            echo "TEST_USER_EMAIL=$TEST_EMAIL"
+          else
+            echo "❌ Failed to create user"
+            echo "Response: $RESPONSE"
+            exit 1
+          fi
+
+      - name: Run tests with environment variables
         run: npm test
+        env:
+          BASE_URL: ${{ env.BASE_URL }}
+          TEST_USER_EMAIL: ${{ env.TEST_USER_EMAIL }}
+          TEST_USER_PASSWORD: ${{ env.TEST_USER_PASSWORD }}
+          REQUEST_TIMEOUT: ${{ env.REQUEST_TIMEOUT }}
 
       - name: Upload test results
         if: always()

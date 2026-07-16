@@ -13,6 +13,11 @@ const TEST_EMAIL = process.env.TEST_USER_EMAIL || `test_user_${Date.now()}@examp
 const TEST_PASSWORD = process.env.TEST_USER_PASSWORD || 'Test123456!';
 const REQUEST_TIMEOUT = process.env.REQUEST_TIMEOUT || '30000';
 
+console.log('=== SETUP TEST USER ===');
+console.log('BASE_URL:', BASE_URL);
+console.log('TEST_USER_EMAIL:', TEST_EMAIL);
+console.log('REQUEST_TIMEOUT:', REQUEST_TIMEOUT);
+
 const createTestUser = () => {
   return new Promise((resolve, reject) => {
     const data = JSON.stringify({
@@ -22,8 +27,9 @@ const createTestUser = () => {
       administrador: 'true',
     });
 
+    const url = new URL(BASE_URL);
     const options = {
-      hostname: new URL(BASE_URL).hostname,
+      hostname: url.hostname,
       port: 443,
       path: '/usuarios',
       method: 'POST',
@@ -32,6 +38,8 @@ const createTestUser = () => {
         'Content-Length': data.length,
       },
     };
+
+    console.log('Making request to:', `${options.hostname}:${options.port}${options.path}`);
 
     const req = https.request(options, (res) => {
       let body = '';
@@ -57,9 +65,19 @@ REQUEST_TIMEOUT=${REQUEST_TIMEOUT}
 `;
 
             const envPath = path.join(__dirname, '..', '.env.test');
-            fs.writeFileSync(envPath, envContent);
+            console.log('Writing to:', envPath);
 
-            console.log('📝 Credenciais salvas em .env.test');
+            fs.writeFileSync(envPath, envContent, 'utf8');
+
+            // Verificar se o arquivo foi criado
+            if (fs.existsSync(envPath)) {
+              console.log('✅ Arquivo .env.test criado com sucesso!');
+              console.log('Size:', fs.statSync(envPath).size, 'bytes');
+            } else {
+              console.error('❌ Arquivo .env.test não foi criado!');
+              reject(new Error('Failed to create .env.test file'));
+              return;
+            }
 
             resolve({
               success: true,
@@ -69,7 +87,8 @@ REQUEST_TIMEOUT=${REQUEST_TIMEOUT}
             });
           } else {
             console.error('❌ Erro ao criar usuário de teste:');
-            console.error(JSON.stringify(response, null, 2));
+            console.error('Status:', res.statusCode);
+            console.error('Response:', JSON.stringify(response, null, 2));
             reject(new Error(`Failed to create user: ${response.message}`));
           }
         } catch (error) {
@@ -79,6 +98,7 @@ REQUEST_TIMEOUT=${REQUEST_TIMEOUT}
     });
 
     req.on('error', (error) => {
+      console.error('❌ Request error:', error.message);
       reject(error);
     });
 
@@ -91,9 +111,11 @@ REQUEST_TIMEOUT=${REQUEST_TIMEOUT}
 if (require.main === module) {
   createTestUser()
     .then(() => {
+      console.log('=== SETUP COMPLETE ===');
       process.exit(0);
     })
     .catch((error) => {
+      console.error('=== SETUP FAILED ===');
       console.error('Error:', error.message);
       process.exit(1);
     });
