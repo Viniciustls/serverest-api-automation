@@ -3,5 +3,6 @@ coverage/
 allure-results/
 allure-report/
 .env
+.env.test
 .DS_Store
 .vscode/

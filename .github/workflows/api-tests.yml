@@ -24,10 +24,34 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Create test user and setup environment
+        run: |
+          # Generate unique credentials for this CI run
+          TEST_EMAIL="ci_test_${{ github.run_number }}_${GITHUB_RUN_ATTEMPT}@example.com"
+          TEST_PASSWORD="Test123456!"
+          BASE_URL="${{ secrets.BASE_URL || 'https://serverest.dev' }}"
+          REQUEST_TIMEOUT="${{ secrets.REQUEST_TIMEOUT || '30000' }}"
+
+          echo "Creating test user with email: $TEST_EMAIL"
+          echo "BASE_URL=$BASE_URL" >> $GITHUB_ENV
+          echo "TEST_USER_EMAIL=$TEST_EMAIL" >> $GITHUB_ENV
+          echo "TEST_USER_PASSWORD=$TEST_PASSWORD" >> $GITHUB_ENV
+          echo "REQUEST_TIMEOUT=$REQUEST_TIMEOUT" >> $GITHUB_ENV
+
+          node scripts/setup-test-user.js
+        env:
+          BASE_URL: ${{ secrets.BASE_URL || 'https://serverest.dev' }}
+          TEST_USER_EMAIL: "ci_test_${{ github.run_number }}_${GITHUB_RUN_ATTEMPT}@example.com"
+          TEST_USER_PASSWORD: "Test123456!"
+          REQUEST_TIMEOUT: ${{ secrets.REQUEST_TIMEOUT || '30000' }}
+
       - name: Run tests
         run: npm test
-        env:
-          BASE_URL: ${{ secrets.BASE_URL }}
-          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
-          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
-          REQUEST_TIMEOUT: ${{ secrets.REQUEST_TIMEOUT }}
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: allure-results/
+          retention-days: 30
