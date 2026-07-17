@@ -81,10 +81,10 @@ jobs:
           TEST_USER_PASSWORD: ${{ env.TEST_USER_PASSWORD }}
           REQUEST_TIMEOUT: ${{ env.REQUEST_TIMEOUT }}
 
-      - name: Upload test results
+      - name: Upload Allure results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: allure-results
           path: allure-results/
           retention-days: 30
